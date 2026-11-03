@@ -27,6 +27,28 @@ Jittor 必须新到带**跨线程 compute-stream 交接**（`backend_compute_str
 - 设备侧：本 checkout **未验证**，需要 pin 住的 vLLM-Omni、权重和 1–8 张 H100，见
   [`docs/validation.md`](docs/validation.md)。
 
+## 在能跑起来之前要准备什么
+
+这个仓库只驱动一个**已经在跑**的服务；把服务跑起来还需要：
+
+| 需要 | 说明 |
+| --- | --- |
+| vLLM-Omni checkout | 上表 pin 的 commit，通过 `PYTHONPATH` 导入，不编它的 CUDA 扩展 |
+| MiniMax-H3 权重 | 按 `--task-type` 分别下载，每份约 135 GB |
+| 显卡 | 记录的运行是 8×H100-96GB；单卡至少要放得下编码器 + DiT + float32 VAE（约 95 GB），24 GB 的消费卡跑不了 |
+| flash-attention 桥 | `--diffusion-attention-backend FLASH_ATTN` 由 [jittor-flash-attn](https://github.com/JittorEcosystem/jittor-flash-attn) 提供；**它首次使用要用 nvcc 编译官方 kernel**（数分钟起），镜像构建阶段跑它的 `tools/prewarm.py` 预热 |
+
+冷启动就绪约 260–330 s，取决于权重是否已在本地、以及 flash-attention 的缓存是否已预热。
+
+## 验证边界
+
+- **已验证（本 checkout）**：launcher 的参数集、环境变量、客户端协议、pin 一致性，见
+  [`docs/testing.md`](docs/testing.md)。
+- **已验证（依赖链）**：`jittor-flash-attn` 的 `flash_attn_func` 在本树同一提交上跑通
+  （4090、bf16、head_dim 64），数值与稳态耗时见该仓库 README。
+- **未验证（本机做不到）**：真实服务（TP1/TP4）、`ref2va`，以及上面表中的端到端数字——
+  它们来自记录中的 8×H100 运行；这台机器没有 vLLM-Omni checkout、没有权重，显卡只有 24 GB。
+
 ## 安装与启动
 
 ```bash

@@ -32,6 +32,33 @@ server answered 200, the job reported `error=None`, and the mp4 was noise.
   checkout, the weights and 1-8 H100s. See
   [`docs/validation.en.md`](docs/validation.en.md).
 
+## What it takes before anything runs
+
+This repository drives a server that is **already running**. Getting there
+needs:
+
+| Requirement | Note |
+| --- | --- |
+| a vLLM-Omni checkout | the commit pinned above, imported through `PYTHONPATH`; its CUDA extension is not built |
+| MiniMax-H3 weights | one download per `--task-type`, about 135 GB each |
+| GPUs | the recorded runs used 8x H100-96GB; one GPU must hold the encoder + DiT + float32 VAE (~95 GB), so a 24 GB consumer card cannot run it |
+| the flash-attention bridge | `--diffusion-attention-backend FLASH_ATTN` comes from [jittor-flash-attn](https://github.com/JittorEcosystem/jittor-flash-attn); **its first use compiles the official kernels with nvcc** (minutes and up), so prewarm with its `tools/prewarm.py` while the image is built |
+
+Cold start is 260-330 s, depending on whether the weights are local and whether
+the flash-attention cache is warm.
+
+## What is verified, and what is not
+
+- **Verified in this checkout**: the launcher's flag set, the environment, the
+  client protocol and the pin consistency -- see
+  [`docs/testing.en.md`](docs/testing.en.md).
+- **Verified through the dependency**: `jittor-flash-attn`'s `flash_attn_func`
+  runs on this tree at the same commit (4090, bf16, head_dim 64); the numbers
+  are in that repository's README.
+- **Not verified (this machine cannot)**: a real serve (TP1/TP4), `ref2va`, and
+  the end-to-end numbers above -- those come from the recorded 8x H100 runs.
+  This machine has no vLLM-Omni checkout, no weights, and 24 GB cards.
+
 ## Install and serve
 
 ```bash
