@@ -1,0 +1,10 @@
+# 支持范围
+
+状态是声明的支持边界，不是本 checkout 跑过的结果；每一行的证据见验证页。
+
+| id | 任务 | 状态 |
+| --- | --- | --- |
+| `unit-tests` | 主机契约（pin / 环境 / 启动参数 / 客户端协议） | 已验证 |
+| `serve-tp4-fl2va` | 4 卡 `fl2va` 服务与一次 512x512 请求 | 未验证 |
+| `serve-tp1-offload` | 单卡 + text-encoder offload | 未验证 |
+| `ref2va` | `ref2va` 参考图请求（需要 Ref2VA 分区） | 未验证 |

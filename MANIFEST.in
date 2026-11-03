@@ -1,0 +1,10 @@
+include README.md README.en.md LICENSE.txt AGENTS.md compatibility.json
+recursive-include jittor_torchmetrics *.py
+recursive-include tests *.py *.md
+recursive-include tools *.py
+recursive-include docs *.md
+recursive-include support *.json *.md
+global-exclude *.py[cod]
+recursive-include upstream *
+recursive-include examples *.py *.md
+recursive-include requirements *.txt

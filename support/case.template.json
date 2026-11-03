@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "case": "serve-<task-type>-tp<n>",
+  "task_type": "fl2va",
+  "tensor_parallel_size": 4,
+  "gpus": "4x H100-96GB",
+  "framework_commit": "0a23c2410cf3571e15200466b4caf4019f90d8cf",
+  "vllm_omni_commit": "446c2b5474dabffccf9a0034836eeab77c62b4b8",
+  "request": "<width>x<height>, <seconds> s, <steps> steps",
+  "ready_seconds": null,
+  "end_to_end_seconds": null,
+  "result": "unverified"
+}

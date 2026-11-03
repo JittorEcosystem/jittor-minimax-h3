@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "scope": "MiniMax-H3 text-to-video-and-audio serving through vLLM-Omni on Jittor",
+  "in_scope": [
+    "vllm-omni serve flag set for MiniMax-H3 (fl2va, t2va, ref2va, combined, auto)",
+    "environment the stack needs (flash-attention bridge, NCCL bootstrap, extension-build skip)",
+    "the create/poll/download request protocol",
+    "measured single-machine TP1/TP4 numbers against real PyTorch"
+  ],
+  "out_of_scope": [
+    "training (vLLM-Omni is an inference runtime)",
+    "ComfyUI plugin behaviour beyond the documented client shape",
+    "ROCm and Ascend serving"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "package": "jittor-minimax-h3",
+  "module": "jittor_minimax_h3",
+  "version": "2.0.0.dev1",
+  "framework_source": {
+    "repository": "https://github.com/Jittor/jittor",
+    "commit": "0a23c2410cf3571e15200466b4caf4019f90d8cf",
+    "version": "2.0.2",
+    "required_capability": "backend_compute_stream_acquire"
+  },
+  "upstream": {
+    "vllm_omni": {
+      "repository": "https://github.com/vllm-project/vllm-omni",
+      "commit": "446c2b5474dabffccf9a0034836eeab77c62b4b8",
+      "describe": "v0.29.0rc1-58-g446c2b54"
+    },
+    "vllm": {
+      "repository": "https://github.com/vllm-project/vllm",
+      "commit": "98dff2a81d747d1dba01a47f939f48c3526d4206",
+      "release": "0.29.0"
+    }
+  },
+  "model": {
+    "repository": "MiniMaxAI/MiniMax-H3",
+    "partitions": ["t2va", "fl2va", "ref2va", "combined"]
+  },
+  "task_types": ["auto", "combined", "t2va", "fl2va", "ref2va"],
+  "diffusion_attention_backend": "FLASH_ATTN",
+  "prerequisites": {
+    "gpu": "sm80 or newer; the recorded runs used H100-96GB",
+    "cuda": "12.9, driver 535 recorded",
+    "python": "3.12 recorded",
+    "compilers": ["pybind11 (for the flash-attention bridge)"]
+  },
+  "validation": {
+    "host": "pins, environment, launcher argv, client protocol",
+    "cuda": "unverified in this checkout: serving needs the pinned vLLM-Omni checkout, the weights and 1-8 H100s",
+    "rocm": "unsupported",
+    "ascend": "unsupported"
+  }
+}

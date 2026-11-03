@@ -1,2 +1,91 @@
-# jittor-minimax-h3
-Pinned MiniMax-H3 (vLLM-Omni) serving integration, examples and validation for Jittor
+# Jittor MiniMax-H3
+
+[English](README.en.md) · [使用文档](docs/index.md)
+
+用**未改动的 vLLM-Omni** 和**未改动的 MiniMax-H3 权重**做文生视频与音频服务：
+Jittor 的 compat 层顶替 PyTorch，vLLM-Omni 从它自己的 checkout 原样导入。
+
+下文数字都是在一台机器上（8×H100-96GB、CUDA 12.9、驱动 535、Python 3.12）真跑出来的，
+不是推算。
+
+## 版本与状态
+
+| 组件 | 版本 |
+| --- | --- |
+| 本包 | `2.0.0.dev1` |
+| Jittor / jittor-compat | `2.0.2`（commit `0a23c2410`） |
+| vLLM-Omni | `v0.29.0rc1-58-g446c2b54`（commit `446c2b547`） |
+| vLLM | `0.29.0`（commit `98dff2a81`） |
+| 权重 | `MiniMaxAI/MiniMax-H3`，按 `--task-type` 分别下载 |
+
+Jittor 必须新到带**跨线程 compute-stream 交接**（`backend_compute_stream_acquire` /
+`backend_compute_stream_release`，`src/runtime/backend_streams.cc`）。没有它这套栈解码出
+噪声：VAE 解码在一个 Python 线程构建、在另一个线程取回，修复前大约三分之二的请求得到
+全 NaN 或垃圾画面，而**失败是静默的**——服务器返回 200，任务 `error=None`，mp4 是噪声。
+
+- 主机契约（pin、环境、启动参数、客户端协议）：已验证，见 [`docs/testing.md`](docs/testing.md)。
+- 设备侧：本 checkout **未验证**，需要 pin 住的 vLLM-Omni、权重和 1–8 张 H100，见
+  [`docs/validation.md`](docs/validation.md)。
+
+## 安装与启动
+
+```bash
+pip install pybind11
+git clone https://github.com/vllm-project/vllm-omni && git -C vllm-omni checkout 446c2b54
+pip install -e /path/to/jittor-minimax-h3
+```
+
+```python
+import jittor_minimax_h3 as h3
+
+argv = h3.serve_argv("/models/MiniMax-H3", num_gpus=4, tensor_parallel_size=4)
+print(h3.serve_command(argv))
+```
+
+`serve_argv` 给出的就是记录中那次运行的完整参数集，并对三种用不了的情况直接拒绝：
+未知 `task_type`、`tensor_parallel_size` 不能整除 `num_gpus`、以及**单卡却没有
+text-encoder offload**（单卡下编码器 + DiT + float32 VAE 放不下）。
+
+环境变量同样由 `h3.build_environment(...)` 生成，多条只在多卡时出现（动态 NCCL 引导）。
+
+## 请求
+
+服务器的形状是"创建任务 → 轮询状态 → 单独下载字节"，内联 base64 的客户端会在任务其实
+成功时写出空文件：
+
+```python
+import jittor_minimax_h3 as h3
+
+state, mp4 = h3.client.run("http://127.0.0.1:18091", form)
+open("out.mp4", "wb").write(mp4)
+```
+
+## 实测（单机）
+
+同一请求、同一提示词、同一 seed：
+
+| 请求 | TP1 | TP4 |
+| --- | --- | --- |
+| 512x512，5 s，50 步 | 255.6 s | 156 s |
+| 1024x768，10 s，50 步 | 67.65 s/步 | 18.7 s/步 |
+
+与同脚本、同请求的真 PyTorch 对比（512x512、124 帧、6 步、各自单卡、预热后）：
+
+| 阶段 | jittor | torch | 比值 |
+| --- | --- | --- | --- |
+| DiT | 25.92 | 23.35 | 1.11x |
+| 文本编码器 | 3.77 | 10.18 | **0.37x** |
+| 视频 VAE | 15.69 | 6.79 | 2.31x |
+| 音频 VAE | 5.64 | 0.28 | 20.1x |
+| **端到端** | **92.34** | **75.94** | **1.22x** |
+
+shim 在 DiT 上与 torch 持平、文本编码器更快、两个 VAE 落后；任意形状的第一次运行要付
+JIT 编译代价（约 2.7x），不是速度数字。
+
+## 文档
+
+- [快速开始](docs/quickstart.md)（服务、调用、`ref2va` 参考图）
+- [测试](docs/testing.md) · [支持范围](docs/support.md) · [验证状态](docs/validation.md) ·
+  [开发](docs/development.md)
+
+原始日志、缓存、模型权重和上游 checkout 不进入本仓库。

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "tasks": [
+    {
+      "id": "unit-tests",
+      "zh": {"id": "unit-tests", "name": "主机契约（pin / 环境 / 启动参数 / 客户端协议）", "state": "已验证"},
+      "en": {"id": "unit-tests", "name": "Host contracts (pins / environment / launcher flags / client protocol)", "state": "verified"}
+    },
+    {
+      "id": "serve-tp4-fl2va",
+      "zh": {"id": "serve-tp4-fl2va", "name": "4 卡 `fl2va` 服务与一次 512x512 请求", "state": "未验证"},
+      "en": {"id": "serve-tp4-fl2va", "name": "4-GPU `fl2va` serve and one 512x512 request", "state": "unverified"}
+    },
+    {
+      "id": "serve-tp1-offload",
+      "zh": {"id": "serve-tp1-offload", "name": "单卡 + text-encoder offload", "state": "未验证"},
+      "en": {"id": "serve-tp1-offload", "name": "Single GPU with the text-encoder offload", "state": "unverified"}
+    },
+    {
+      "id": "ref2va",
+      "zh": {"id": "ref2va", "name": "`ref2va` 参考图请求（需要 Ref2VA 分区）", "state": "未验证"},
+      "en": {"id": "ref2va", "name": "`ref2va` reference request (needs the Ref2VA partition)", "state": "unverified"}
+    }
+  ]
+}

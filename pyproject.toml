@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jittor-minimax-h3"
+version = "2.0.0.dev1"
+description = "Pinned MiniMax-H3 serving integration for Jittor and vLLM-Omni"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE.txt"}
+dependencies = [
+    "jittor @ https://codeload.github.com/Jittor/jittor/tar.gz/0a23c2410cf3571e15200466b4caf4019f90d8cf",
+    "jittor-compat @ https://codeload.github.com/Jittor/jittor/tar.gz/0a23c2410cf3571e15200466b4caf4019f90d8cf#subdirectory=compat",
+]
+
+[project.urls]
+Repository = "https://github.com/JittorEcosystem/jittor-minimax-h3"
+Issues = "https://github.com/JittorEcosystem/jittor-minimax-h3/issues"
+
+[project.optional-dependencies]
+client = ["requests>=2.31"]
+test = ["pytest==7.4.4"]
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["jittor_minimax_h3*"]
+exclude = ["*.tests", "*.tests.*"]
+namespaces = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+addopts = "--strict-markers --strict-config -p no:cacheprovider"
+xfail_strict = true
