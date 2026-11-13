@@ -4,6 +4,26 @@ Method: same request, same prompt, same seed, warm, steady state; machine load s
 only back-to-back pairs in the same window mean anything. Each table names its machine, and the
 historical numbers keep their original framework and hardware identity.
 
+## Graph mode and what is being compared (Ascend 910B3)
+
+Both stacks run with `enforce_eager=True`, but Jittor enables its internal `auto_graph_replay` by
+default (it captures device graphs for repeated outermost module calls) and the native side has no
+equivalent. So both readings are given:
+
+| Configuration | Warm request |
+| --- | --- |
+| Jittor default (internal graph replay on) | 11.2-11.8 s |
+| Jittor with replay off (`MM_AUTO_REPLAY=0`) | 14.2 s (decode 7.3-8.4 s) |
+| native eager (the configuration used for the comparison) | 11.5-12.1 s |
+| native asking for graph mode (`enforce_eager=False`) | 31-33 s (ACL graph capture warns and degrades on this stack) |
+
+- **Same mode (both eager):** native is about 17-20% faster.
+- **Each stack's best working configuration:** Jittor is 3-9% faster, and that edge is Jittor's
+  internal graph replay (about 2.6-3.0 s, concentrated in the VAE decode).
+- native's graph mode does not work on this stack, so eager is its best configuration.
+
+The paired numbers below are the default-configuration comparison.
+
 ## Ascend 910B3 (2026-11-13)
 
 Two cards TP2, `t2va`, 256x448, 107 frames (24 fps), 2 steps, audio decode on, warm:

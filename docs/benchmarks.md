@@ -3,6 +3,25 @@
 口径：同一请求、同一提示词、同一 seed，预热后取稳态；机器负载波动 2–4 倍，只有同一窗口的
 背靠背配对有意义。每张表注明机器，历史数字保留其原框架与硬件身份。
 
+## 图模式与对比口径（Ascend 910B3）
+
+两套栈都设 `enforce_eager=True`，但 Jittor 默认开启内部的 `auto_graph_replay`（对反复调用的
+最外层 module 捕获 device graph），native 侧没有等价行为。所以分别给出：
+
+| 配置 | 暖请求 |
+| --- | --- |
+| jittor 默认（含内部 graph replay） | 11.2–11.8 s |
+| jittor 关闭 replay（`MM_AUTO_REPLAY=0`） | 14.2 s（decode 7.3–8.4 s） |
+| native eager（本仓对比所用的配置） | 11.5–12.1 s |
+| native 请求图模式（`enforce_eager=False`） | 31–33 s（该栈上 ACL graph capture 告警并退化） |
+
+- **同模式（都 eager）**：native 更快约 17–20%。
+- **各自最优可用配置**：jittor 略快 3–9%，这点差距来自 Jittor 的内部 graph replay（约
+  2.6–3.0 s，集中在 VAE 解码）。
+- native 的图模式在这个栈上不可用，所以它的“最优配置”就是 eager。
+
+下文保留默认配置的配对数字。
+
 ## Ascend 910B3（2026-11-13）
 
 双卡 TP2、`t2va`、256x448、107 帧（24 fps）、2 步、含音频解码，暖请求：
