@@ -3,23 +3,68 @@
   "tasks": [
     {
       "id": "unit-tests",
-      "zh": {"id": "unit-tests", "name": "主机契约（pin / 环境 / 启动参数 / 客户端协议）", "state": "已验证"},
-      "en": {"id": "unit-tests", "name": "Host contracts (pins / environment / launcher flags / client protocol)", "state": "verified"}
+      "zh": {
+        "id": "unit-tests",
+        "name": "\u4e3b\u673a\u5951\u7ea6\uff08pin / \u73af\u5883 / \u542f\u52a8\u53c2\u6570 / \u5ba2\u6237\u7aef\u534f\u8bae\uff09",
+        "state": "\u5df2\u9a8c\u8bc1"
+      },
+      "en": {
+        "id": "unit-tests",
+        "name": "Host contracts (pins / environment / launcher flags / client protocol)",
+        "state": "verified"
+      }
+    },
+    {
+      "id": "serve-ascend-tp2-t2va",
+      "zh": {
+        "id": "serve-ascend-tp2-t2va",
+        "name": "Ascend 910B3 \u53cc\u5361 TP2 `t2va` \u8bf7\u6c42\uff08256x448\u3001107 \u5e27\u30012 \u6b65\uff0c\u542b\u97f3\u9891\uff09",
+        "state": "\u5df2\u9a8c\u8bc1"
+      },
+      "en": {
+        "id": "serve-ascend-tp2-t2va",
+        "name": "Ascend 910B3 two-card TP2 `t2va` request (256x448, 107 frames, 2 steps, audio)",
+        "state": "verified"
+      }
     },
     {
       "id": "serve-tp4-fl2va",
-      "zh": {"id": "serve-tp4-fl2va", "name": "4 卡 `fl2va` 服务与一次 512x512 请求", "state": "未验证"},
-      "en": {"id": "serve-tp4-fl2va", "name": "4-GPU `fl2va` serve and one 512x512 request", "state": "unverified"}
+      "zh": {
+        "id": "serve-tp4-fl2va",
+        "name": "4 \u5361 `fl2va` \u670d\u52a1\u4e0e\u4e00\u6b21 512x512 \u8bf7\u6c42",
+        "state": "\u672a\u9a8c\u8bc1"
+      },
+      "en": {
+        "id": "serve-tp4-fl2va",
+        "name": "4-GPU `fl2va` serve and one 512x512 request",
+        "state": "unverified"
+      }
     },
     {
       "id": "serve-tp1-offload",
-      "zh": {"id": "serve-tp1-offload", "name": "单卡 + text-encoder offload", "state": "未验证"},
-      "en": {"id": "serve-tp1-offload", "name": "Single GPU with the text-encoder offload", "state": "unverified"}
+      "zh": {
+        "id": "serve-tp1-offload",
+        "name": "\u5355\u5361 + text-encoder offload",
+        "state": "\u672a\u9a8c\u8bc1"
+      },
+      "en": {
+        "id": "serve-tp1-offload",
+        "name": "Single GPU with the text-encoder offload",
+        "state": "unverified"
+      }
     },
     {
       "id": "ref2va",
-      "zh": {"id": "ref2va", "name": "`ref2va` 参考图请求（需要 Ref2VA 分区）", "state": "未验证"},
-      "en": {"id": "ref2va", "name": "`ref2va` reference request (needs the Ref2VA partition)", "state": "unverified"}
+      "zh": {
+        "id": "ref2va",
+        "name": "`ref2va` \u53c2\u8003\u56fe\u8bf7\u6c42\uff08\u9700\u8981 Ref2VA \u5206\u533a\uff09",
+        "state": "\u672a\u9a8c\u8bc1"
+      },
+      "en": {
+        "id": "ref2va",
+        "name": "`ref2va` reference request (needs the Ref2VA partition)",
+        "state": "unverified"
+      }
     }
   ]
 }

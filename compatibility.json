@@ -23,20 +23,34 @@
   },
   "model": {
     "repository": "MiniMaxAI/MiniMax-H3",
-    "partitions": ["t2va", "fl2va", "ref2va", "combined"]
+    "partitions": [
+      "t2va",
+      "fl2va",
+      "ref2va",
+      "combined"
+    ]
   },
-  "task_types": ["auto", "combined", "t2va", "fl2va", "ref2va"],
+  "task_types": [
+    "auto",
+    "combined",
+    "t2va",
+    "fl2va",
+    "ref2va"
+  ],
   "diffusion_attention_backend": "FLASH_ATTN",
   "prerequisites": {
     "gpu": "sm80 or newer; the recorded runs used H100-96GB",
     "cuda": "12.9, driver 535 recorded",
     "python": "3.12 recorded",
-    "compilers": ["pybind11 (for the flash-attention bridge)"]
+    "compilers": [
+      "pybind11 (for the flash-attention bridge)"
+    ],
+    "ascend": "two 910B3 cards (60.96 GiB each) for TP2; CANN 9.0; the audio VAE decode of the torch_npu baseline is blocked on CANN 9.0, the Jittor path runs it"
   },
   "validation": {
     "host": "pins, environment, launcher argv, client protocol",
     "cuda": "unverified in this checkout: serving needs the pinned vLLM-Omni checkout, the weights and 1-8 H100s",
     "rocm": "unsupported",
-    "ascend": "unsupported"
+    "ascend": "recorded 2026-11-13 on two Ascend 910B3 cards (TP2): t2va 256x448, 107 frames, 2 steps with audio decode, 10.96-11.61 s warm per request against 11.53-12.06 s for torch_npu in the same windows. The run used jittor 0a23c2410 with the ACL and compat fixes merged as #18142-#18144 plus the open #18149 (asynchronous copy); reproducing it from public commits needs #18149 merged"
   }
 }

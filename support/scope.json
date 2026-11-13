@@ -5,11 +5,12 @@
     "vllm-omni serve flag set for MiniMax-H3 (fl2va, t2va, ref2va, combined, auto)",
     "environment the stack needs (flash-attention bridge, NCCL bootstrap, extension-build skip)",
     "the create/poll/download request protocol",
-    "measured single-machine TP1/TP4 numbers against real PyTorch"
+    "measured single-machine TP1/TP4 numbers against real PyTorch",
+    "Ascend 910B3 serving (TP2 t2va request, recorded 2026-11-13)"
   ],
   "out_of_scope": [
     "training (vLLM-Omni is an inference runtime)",
     "ComfyUI plugin behaviour beyond the documented client shape",
-    "ROCm and Ascend serving"
+    "ROCm serving"
   ]
 }

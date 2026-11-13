@@ -10,7 +10,7 @@ import tarfile
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-NAME = "jittor_flash_attn"
+NAME = "jittor_minimax_h3"
 
 
 def _files(path):

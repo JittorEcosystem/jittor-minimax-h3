@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "case": "serve-ascend-tp2-t2va",
+  "task_type": "t2va",
+  "tensor_parallel_size": 2,
+  "gpus": "2x Ascend 910B3 (64 GiB)",
+  "cann": "9.0.0",
+  "framework_commit": "0a23c2410cf3571e15200466b4caf4019f90d8cf",
+  "framework_note": "plus the fixes merged as Jittor/jittor #18142-#18144 and the open #18149",
+  "vllm_omni_commit": "446c2b5474dabffccf9a0034836eeab77c62b4b8",
+  "vllm_release": "0.29.0",
+  "request": "256x448, 107 frames (24 fps), 2 steps, audio decode enabled",
+  "ready_seconds": 456.4,
+  "end_to_end_seconds": {
+    "jittor": [
+      11.54,
+      10.96,
+      11.42,
+      11.22,
+      11.61
+    ],
+    "torch_npu": [
+      11.89,
+      11.77,
+      11.53,
+      12.06
+    ]
+  },
+  "result": "verified",
+  "notes": "warm requests, back-to-back windows on 2026-11-13 03:07-03:58; the torch_npu baseline stubs audio decode because its aclop compile fails on CANN 9.0; first request in a process 50-57 s (kernel compile)"
+}

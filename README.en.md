@@ -7,7 +7,7 @@ MiniMax-H3 weights**: Jittor's compat layer stands in for PyTorch, and
 vLLM-Omni is imported from its own checkout as-is.
 
 Every number below was measured on one machine (8x H100-96GB, CUDA 12.9, driver
-535, Python 3.12), not projected.
+535, Python 3.12); since 2026-11-13 there is also a two-card Ascend 910B3 record, below.
 
 ## Versions and state
 
@@ -28,9 +28,10 @@ server answered 200, the job reported `error=None`, and the mp4 was noise.
 
 - Host contracts (pins, environment, launcher flags, client protocol): verified,
   see [`docs/testing.en.md`](docs/testing.en.md).
-- Device side: **unverified** in this checkout; it needs the pinned vLLM-Omni
-  checkout, the weights and 1-8 H100s. See
-  [`docs/validation.en.md`](docs/validation.en.md).
+- Device side: **Ascend 910B3 (two cards, TP2) is recorded** on 2026-11-13 (see the
+  measurement below and [`docs/validation.en.md`](docs/validation.en.md)); the CUDA side
+  is unverified in this checkout and needs the pinned vLLM-Omni checkout, the weights and
+  1-8 H100s.
 
 ## What it takes before anything runs
 
@@ -118,6 +119,23 @@ steps, one GPU each, warm):
 The shim is at parity on the DiT, faster on the text encoder, and behind on both
 VAEs. The first run of any shape pays JIT compilation (~2.7x) and is not a speed
 number.
+
+
+## Measured (Ascend 910B3, 2026-11-13)
+
+Two cards TP2, `t2va`, 256x448, 107 frames (24 fps), 2 steps, audio decode on, warm:
+
+| Run | Jittor | torch_npu (audio stubbed) |
+| --- | --- | --- |
+| window 1 | 11.54 / **10.96** / 11.42 s | 11.89 / 11.77 / 11.53 s |
+| window 2 | **11.22 / 11.61 s** | 12.06 / 11.89 s |
+
+- The Jittor side decodes audio; the torch_npu baseline has to stub it because its aclop
+  compile fails on CANN 9.0 (`SetPrecisionMode`, 500001), so a full baseline would be slower.
+- The first request in a process costs 50-57 s (kernel compilation) and is not a steady-state number.
+- Machine load swings 2-4x; only back-to-back pairs in the same window mean anything.
+- This run used Jittor `0a23c2410` plus the merged #18142-#18144 and the still-open #18149
+  (async-copy primitives); reproducing it from public commits needs #18149 merged.
 
 ## Documentation
 

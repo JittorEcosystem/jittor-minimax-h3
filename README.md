@@ -5,8 +5,8 @@
 用**未改动的 vLLM-Omni** 和**未改动的 MiniMax-H3 权重**做文生视频与音频服务：
 Jittor 的 compat 层顶替 PyTorch，vLLM-Omni 从它自己的 checkout 原样导入。
 
-下文数字都是在一台机器上（8×H100-96GB、CUDA 12.9、驱动 535、Python 3.12）真跑出来的，
-不是推算。
+下文数字都来自真实运行，不是推算：早期单机数字在一台 8×H100-96GB（CUDA 12.9、驱动 535、
+Python 3.12）上记录；2026-11-13 起增加了 Ascend 910B3（双卡 TP2）的记录，见文末。
 
 ## 版本与状态
 
@@ -24,8 +24,9 @@ Jittor 必须新到带**跨线程 compute-stream 交接**（`backend_compute_str
 全 NaN 或垃圾画面，而**失败是静默的**——服务器返回 200，任务 `error=None`，mp4 是噪声。
 
 - 主机契约（pin、环境、启动参数、客户端协议）：已验证，见 [`docs/testing.md`](docs/testing.md)。
-- 设备侧：本 checkout **未验证**，需要 pin 住的 vLLM-Omni、权重和 1–8 张 H100，见
-  [`docs/validation.md`](docs/validation.md)。
+- 设备侧：**Ascend 910B3 双卡 TP2 已记录**（2026-11-13，见文末实测与
+  [`docs/validation.md`](docs/validation.md)）；CUDA 侧本 checkout 未验证，需要 pin 住的
+  vLLM-Omni、权重和 1–8 张 H100。
 
 ## 在能跑起来之前要准备什么
 
@@ -46,8 +47,10 @@ Jittor 必须新到带**跨线程 compute-stream 交接**（`backend_compute_str
   [`docs/testing.md`](docs/testing.md)。
 - **已验证（依赖链）**：`jittor-flash-attn` 的 `flash_attn_func` 在本树同一提交上跑通
   （4090、bf16、head_dim 64），数值与稳态耗时见该仓库 README。
-- **未验证（本机做不到）**：真实服务（TP1/TP4）、`ref2va`，以及上面表中的端到端数字——
-  它们来自记录中的 8×H100 运行；这台机器没有 vLLM-Omni checkout、没有权重，显卡只有 24 GB。
+- **已验证（Ascend 910B3）**：双卡 TP2 的 `t2va` 请求（256x448、107 帧、2 步、含音频解码），
+  记录见下节与 [`support/cases/serve-ascend-tp2-t2va.json`](support/cases/serve-ascend-tp2-t2va.json)。
+- **未验证（本机做不到）**：CUDA 侧的真实服务（TP1/TP4）、`ref2va`，以及上面表中的端到端数字——
+  它们来自记录中的 8×H100 运行。
 
 ## 安装与启动
 
@@ -103,6 +106,23 @@ open("out.mp4", "wb").write(mp4)
 
 shim 在 DiT 上与 torch 持平、文本编码器更快、两个 VAE 落后；任意形状的第一次运行要付
 JIT 编译代价（约 2.7x），不是速度数字。
+
+
+## 实测（Ascend 910B3，2026-11-13）
+
+双卡 TP2、`t2va`、256x448、107 帧（24 fps）、2 步、含音频解码，暖请求：
+
+| 运行 | jittor | torch_npu（音频打桩） |
+| --- | --- | --- |
+| 窗口 1 | 11.54 / **10.96** / 11.42 s | 11.89 / 11.77 / 11.53 s |
+| 窗口 2 | **11.22 / 11.61 s** | 12.06 / 11.89 s |
+
+- jittor 侧包含音频解码；torch_npu 侧因 CANN 9.0 的 `SetPrecisionMode`（500001）问题
+  只能给音频解码打桩，算上它只会更慢。
+- 进程内第一个请求 50–57 s（kernel 编译），不属于稳态数字。
+- 机器负载波动 2–4 倍，只有同窗口背靠背配对有意义。
+- 这次运行用的是 Jittor `0a23c2410` 加上已合并的 #18142–#18144 与仍开放的 #18149
+  （异步拷贝原语）；要从公开提交复现，需要 #18149 合入。
 
 ## 文档
 
