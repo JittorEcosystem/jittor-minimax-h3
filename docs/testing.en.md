@@ -20,3 +20,16 @@ python -m build --outdir dist && python tools/check_package.py dist
 Actually serving, running `ref2va` and measuring speed need the hardware and the
 weights; those conclusions live on the [validation page](validation.en.md) and
 are not impersonated in a unit test.
+
+## Validation boundary
+
+- **Verified (this checkout):** the launcher's flag set, the environment variables, the client
+  protocol and pin consistency, as in the table above.
+- **Verified (dependency chain):** `jittor-flash-attn`'s `flash_attn_func` runs on the same commit
+  of this tree (4090, bf16, head_dim 64); numbers are in that repository's README.
+- **Verified (Ascend 910B3):** a two-card TP2 `t2va` request (256x448, 107 frames, 2 steps, audio
+  decode on), recorded in
+  [support/cases/serve-ascend-tp2-t2va.json](../support/cases/serve-ascend-tp2-t2va.json) and
+  [Benchmarks](benchmarks.en.md).
+- **Unverified (this machine cannot):** the real CUDA service (TP1/TP4), `ref2va`, and the early
+  8xH100 end-to-end numbers -- those come from the recorded machine.
