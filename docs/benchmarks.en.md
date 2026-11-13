@@ -14,10 +14,13 @@ equivalent. So both readings are given:
 | --- | --- |
 | Jittor default (internal graph replay on) | 11.2-11.8 s |
 | Jittor with replay off (`MM_AUTO_REPLAY=0`) | 14.2 s (decode 7.3-8.4 s) |
+| Jittor with replay off and VAE patch parallel (`MM_VAE_PATCH_PARALLEL=2`) | 12.7 s (decode 6.1 s) |
 | native eager (the configuration used for the comparison) | 11.5-12.1 s |
 | native asking for graph mode (`enforce_eager=False`) | 31-33 s (ACL graph capture warns and degrades on this stack) |
 
-- **Same mode (both eager):** native is about 17-20% faster.
+- **Same mode (both eager):** with replay off native is about 17-20% faster; adding the VAE patch
+  parallel brings Jittor to 12.7 s (audio included) against native's 11.5-12.1 s (audio stubbed,
+  about +0.3-0.8 s if it ran), which is roughly parity.
 - **Each stack's best working configuration:** Jittor is 3-9% faster, and that edge is Jittor's
   internal graph replay (about 2.6-3.0 s, concentrated in the VAE decode).
 - native's graph mode does not work on this stack, so eager is its best configuration.
