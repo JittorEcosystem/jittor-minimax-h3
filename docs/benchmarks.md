@@ -10,18 +10,27 @@
 
 | 配置 | 暖请求 |
 | --- | --- |
-| jittor 默认（含内部 graph replay） | 11.2–11.8 s |
+| jittor 默认（graph replay 开 + VAE patch 并行） | **10.8–10.9 s** |
+| jittor 默认，关 VAE patch 并行 | 11.4 s |
+| jittor 关闭 replay + VAE patch 并行（同模式） | 11.3–11.9 s |
 | jittor 关闭 replay（`MM_AUTO_REPLAY=0`） | 14.2 s（decode 7.3–8.4 s） |
-| jittor 关闭 replay + VAE patch 并行（`MM_VAE_PATCH_PARALLEL=2`） | 12.7 s（decode 6.1 s） |
-| native eager（本仓对比所用的配置） | 11.5–12.1 s |
+| native eager（本仓对比所用的配置） | 11.5–12.1 s（音频打桩，计入约 +0.3–0.8 s） |
 | native 请求图模式（`enforce_eager=False`） | 31–33 s（该栈上 ACL graph capture 告警并退化） |
 
-- **同模式（都 eager）**：jittor 关 replay 时 native 快约 17–20%；再打开 VAE patch 并行后
-  jittor 12.7 s（含音频解码）对 native 11.5–12.1 s（音频打桩、算上约 +0.3–0.8 s），差距
-  收敛到大致持平。
-- **各自最优可用配置**：jittor 略快 3–9%，这点差距来自 Jittor 的内部 graph replay（约
-  2.6–3.0 s，集中在 VAE 解码）。
+- **同模式（都 eager）**：jittor 11.3–11.9 s（含音频解码）对 native 11.5–12.1 s（音频打桩、
+  计入约 +0.3–0.8 s），jittor 略快。
+- **各自最优可用配置**：jittor 10.8–10.9 s，明显快于 native 的 11.5–12.1 s。这里两份收益
+  叠加：Jittor 内部的 graph replay（约 2.6–3.0 s，集中在 VAE 解码）和 910B 上的
+  PromptFlashAttention V3 分派（见下节）。
 - native 的图模式在这个栈上不可用，所以它的“最优配置”就是 eager。
+
+### 910B 上的 SDPA 分派
+
+jittor 的 `scaled_dot_product_attention` 在 910B 上此前统一走 `FlashAttentionScoreV2`；
+新增的 PFA V3 分支（`task/acl-pfa-full`）对 non-causal、fp16、无 mask 的方形 batch 走
+`aclnnPromptFlashAttentionV3`。实测 `[1, 32, 1797, 64]`：**2.5 ms → 0.3–1.1 ms**，
+与 softmax 参考的 maxdiff 1.2e-4（fp16 噪声内），整条 pipeline 输出不变（音频 bit-identical、
+图像 2/255 于 2.4e-7 像素）。
 
 下文保留默认配置的配对数字。
 

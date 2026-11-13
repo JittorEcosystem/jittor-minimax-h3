@@ -12,18 +12,27 @@ equivalent. So both readings are given:
 
 | Configuration | Warm request |
 | --- | --- |
-| Jittor default (internal graph replay on) | 11.2-11.8 s |
+| Jittor default (graph replay on, VAE patch parallel on) | **10.8-10.9 s** |
+| Jittor default without VAE patch parallel | 11.4 s |
+| Jittor with replay off and VAE patch parallel (same mode) | 11.3-11.9 s |
 | Jittor with replay off (`MM_AUTO_REPLAY=0`) | 14.2 s (decode 7.3-8.4 s) |
-| Jittor with replay off and VAE patch parallel (`MM_VAE_PATCH_PARALLEL=2`) | 12.7 s (decode 6.1 s) |
-| native eager (the configuration used for the comparison) | 11.5-12.1 s |
+| native eager (the configuration used for the comparison) | 11.5-12.1 s (audio stubbed, about +0.3-0.8 s if it ran) |
 | native asking for graph mode (`enforce_eager=False`) | 31-33 s (ACL graph capture warns and degrades on this stack) |
 
-- **Same mode (both eager):** with replay off native is about 17-20% faster; adding the VAE patch
-  parallel brings Jittor to 12.7 s (audio included) against native's 11.5-12.1 s (audio stubbed,
-  about +0.3-0.8 s if it ran), which is roughly parity.
-- **Each stack's best working configuration:** Jittor is 3-9% faster, and that edge is Jittor's
-  internal graph replay (about 2.6-3.0 s, concentrated in the VAE decode).
+- **Same mode (both eager):** Jittor is 11.3-11.9 s (audio included) against native's 11.5-12.1 s
+  (audio stubbed, about +0.3-0.8 s if it ran); Jittor is slightly ahead.
+- **Each stack's best working configuration:** Jittor is 10.8-10.9 s, clearly ahead of native's
+  11.5-12.1 s. Two gains add up there: Jittor's internal graph replay (about 2.6-3.0 s, concentrated
+  in the VAE decode) and the 910B PromptFlashAttention V3 dispatch (next section).
 - native's graph mode does not work on this stack, so eager is its best configuration.
+
+### The 910B SDPA dispatch
+
+jittor's `scaled_dot_product_attention` used `FlashAttentionScoreV2` for every batch on 910B. The
+new PFA V3 branch (`task/acl-pfa-full`) sends non-causal, fp16, mask-free square batches through
+`aclnnPromptFlashAttentionV3`. At `[1, 32, 1797, 64]`: **2.5 ms -> 0.3-1.1 ms**, maxdiff 1.2e-4
+against a softmax reference (inside fp16 noise), and the pipeline output is unchanged (audio
+bit-identical, images within 2/255 on 2.4e-7 of pixels).
 
 The paired numbers below are the default-configuration comparison.
 
