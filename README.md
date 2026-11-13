@@ -10,13 +10,16 @@ Python 3.12）上记录；2026-11-13 起增加了 Ascend 910B3（双卡 TP2）�
 
 ## 版本与状态
 
-| 组件 | 版本 |
+| 组件 | 配套版本 |
 | --- | --- |
 | 本包 | `2.0.0.dev1` |
-| Jittor / jittor-compat | `2.0.2`（commit `0a23c2410`） |
+| Jittor core | `2.0.2` / `0a23c2410`（本地集成提交） |
+| jittor-compat | `2.0.2` / `0a23c2410`（本地集成提交） |
 | vLLM-Omni | `v0.29.0rc1-58-g446c2b54`（commit `446c2b547`） |
 | vLLM | `0.29.0`（commit `98dff2a81`） |
 | 权重 | `MiniMaxAI/MiniMax-H3`，按 `--task-type` 分别下载 |
+
+当前验收以[支持范围](docs/support.md)和[验证状态](docs/validation.md)中绑定当前源码的记录为准；历史数字（8×H100）保留原框架与硬件身份，2026-11-13 起增加了 Ascend 910B3 的记录。
 
 Jittor 必须新到带**跨线程 compute-stream 交接**（`backend_compute_stream_acquire` /
 `backend_compute_stream_release`，`src/runtime/backend_streams.cc`）。没有它这套栈解码出
@@ -27,6 +30,12 @@ Jittor 必须新到带**跨线程 compute-stream 交接**（`backend_compute_str
 - 设备侧：**Ascend 910B3 双卡 TP2 已记录**（2026-11-13，见文末实测与
   [`docs/validation.md`](docs/validation.md)）；CUDA 侧本 checkout 未验证，需要 pin 住的
   vLLM-Omni、权重和 1–8 张 H100。
+
+## 开始使用
+
+1. 按[快速开始](docs/quickstart.md)准备 vLLM-Omni checkout、权重和 flash-attention 桥。
+2. 用 `h3.serve_argv(...)` 与 `h3.build_environment(...)` 起服务（见下方[安装与启动](#安装与启动)）。
+3. 用[客户端协议](#请求)提交请求；测速口径见[实测](#实测单机)与[Ascend 实测](#实测ascend-910b32026-11-13)。
 
 ## 在能跑起来之前要准备什么
 
@@ -126,8 +135,25 @@ JIT 编译代价（约 2.7x），不是速度数字。
 
 ## 文档
 
-- [快速开始](docs/quickstart.md)（服务、调用、`ref2va` 参考图）
-- [测试](docs/testing.md) · [支持范围](docs/support.md) · [验证状态](docs/validation.md) ·
-  [开发](docs/development.md)
+| 我要做什么 | 入口 |
+| --- | --- |
+| 安装并跑通服务 | [快速开始](docs/quickstart.md)（服务、调用、`ref2va` 参考图） |
+| 查询某个任务或芯片是否支持 | [支持范围](docs/support.md) |
+| 查看选定的 pin 与执行证据 | [验证状态](docs/validation.md) |
+| 运行测试、查看当前验收 | [测试](docs/testing.md) |
+| 升级适配或维护本仓 | [开发](docs/development.md) |
 
-原始日志、缓存、模型权重和上游 checkout 不进入本仓库。
+## 仓库结构
+
+```text
+jittor_minimax_h3/  MiniMax-H3 专属集成（pin、launcher 参数、客户端协议）
+tests/              adapter 自身测试
+examples/           最小可运行示例
+support/            支持声明、场景模板与运行记录
+tools/              宿主测试、支持页生成与打包检查
+docs/               面向使用者与维护者的文档
+```
+
+每个下游项目独立维护一个仓库；通用计算能力修回 Jittor，Torch 公共语义修回 compat。本仓维护集成代码和该库专属测试，原始日志、缓存、模型权重和上游 checkout 不进入本仓库。
+
+[许可证](LICENSE.txt) · [官方 MiniMax-H3](https://github.com/MiniMaxAI/MiniMax-H3)

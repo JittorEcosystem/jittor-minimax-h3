@@ -11,13 +11,16 @@ Every number below was measured on one machine (8x H100-96GB, CUDA 12.9, driver
 
 ## Versions and state
 
-| Component | Version |
+| Component | Pinned version |
 | --- | --- |
 | This package | `2.0.0.dev1` |
-| Jittor / jittor-compat | `2.0.2` (commit `0a23c2410`) |
+| Jittor core | `2.0.2` / `0a23c2410` (local integration commit) |
+| jittor-compat | `2.0.2` / `0a23c2410` (local integration commit) |
 | vLLM-Omni | `v0.29.0rc1-58-g446c2b54` (commit `446c2b547`) |
 | vLLM | `0.29.0` (commit `98dff2a81`) |
 | Weights | `MiniMaxAI/MiniMax-H3`, one partition per `--task-type` |
+
+Acceptance is grounded in the records bound to this source on the [support page](docs/support.en.md) and the [validation page](docs/validation.en.md); the historical 8xH100 numbers keep their original framework and hardware identity, and a two-card Ascend 910B3 record was added on 2026-11-13.
 
 Jittor must be new enough to contain the **cross-thread compute-stream handoff**
 (`backend_compute_stream_acquire` / `_release`,
@@ -32,6 +35,12 @@ server answered 200, the job reported `error=None`, and the mp4 was noise.
   measurement below and [`docs/validation.en.md`](docs/validation.en.md)); the CUDA side
   is unverified in this checkout and needs the pinned vLLM-Omni checkout, the weights and
   1-8 H100s.
+
+## Getting started
+
+1. Follow the [quickstart](docs/quickstart.en.md) for the vLLM-Omni checkout, the weights and the flash-attention bridge.
+2. Start the server with `h3.serve_argv(...)` and `h3.build_environment(...)` (see [Install and start](#install-and-start) below).
+3. Submit requests with the [client protocol](#requests); see [Measured](#measured-one-machine) and [Ascend](#measured-ascend-910b3-2026-11-13) for the timing method.
 
 ## What it takes before anything runs
 
