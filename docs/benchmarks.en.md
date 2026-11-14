@@ -49,6 +49,28 @@ Two cards TP2, `t2va`, 256x448, 107 frames (24 fps), 2 steps, audio decode on, w
 Window 3 is a back-to-back pair in one window: Jittor is 8.6-11.7% faster, with audio decoding
 enabled on its side.
 
+### Resolution sweep (2026-11-14)
+
+Same request, 2 steps, 107 frames, TP2; each row is one back-to-back set in a single window
+(REPEAT=3), with audio stubbed on the native side. For 384 and 512 the Jittor side runs without
+VAE tiling (byte-identical output, 1-2 s cheaper). Host load varied between 20 and 230 that day,
+so only same-window pairs are comparable.
+
+| Resolution | Jittor default | Jittor with replay off (same mode) | torch_npu eager |
+| --- | --- | --- | --- |
+| 192x320 | 10.37 / 10.49 s | 11.30 / 11.88 s | 10.96 / 11.00 s |
+| 256x448 | 10.14 / 11.18 s | 12.26 / 12.63 s | 11.67 / 11.73 s |
+| 384x640 | 14.38 / 16.33 s | 20.12 / 20.30 s | 16.29 / 16.47 s |
+| 512x896 | 25.43 / 28.12 s | 34.80 / 35.45 s | 27.98 / 28.02 s |
+
+- In the default configuration Jittor is never slower than native at any of these sizes. With
+  replay off it is slower at every size, and the gap grows with resolution: the replay gain sits
+  in the VAE decode, which grows from about 5 s to 13.7 s (512: decode 13.7 s, diffuse 10.5 s,
+  encode 0.7 s).
+- 512x896 did not run at all before: the `full_qk` mask expanded to
+  `bool[1,28,14720,14720]` (5.7 GiB) plus a 24 GiB workspace and failed with 207001. Slicing
+  K/V by the model's published `valid_kv_length` never builds that mask.
+
 - The Jittor side decodes audio; the torch_npu baseline has to stub it because its aclop compile
   fails on CANN 9.0 (`SetPrecisionMode`, 500001), so a full baseline would be slower.
 - The first request in a process costs 50-57 s (kernel compilation) and is not a steady-state number.
