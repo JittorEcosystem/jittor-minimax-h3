@@ -95,3 +95,16 @@ def test_generate_extended_single_segment_skips_the_join(monkeypatch):
         fps=24, steps=2, seed=0, client=fake, sleep=lambda _s: None,
     )
     assert mp4 == b"segment-1" and called == [] and len(states) == 1
+
+
+def test_generate_extended_requires_a_usable_keyframe_size(monkeypatch):
+    fake = _FakeClient()
+    monkeypatch.setattr(extend, "last_frame_png", lambda mp4: b"PNG")
+    monkeypatch.setattr(extend, "concat_segments", lambda parts, fps: b"joined")
+    with pytest.raises(ValueError):
+        # 192 px is below the service's keyframe minimum and the second
+        # segment would condition on it
+        extend.generate_extended(
+            "http://svc", prompt="fox", total_seconds=10, width=192, height=192,
+            fps=24, steps=2, seed=0, client=fake, sleep=lambda _s: None,
+        )

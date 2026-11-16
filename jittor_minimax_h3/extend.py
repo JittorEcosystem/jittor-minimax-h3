@@ -22,6 +22,11 @@ DEFAULT_SEGMENT_SECONDS = 5.0
 # respect both ends.
 MIN_SEGMENT_SECONDS = 4.0
 MAX_SEGMENT_SECONDS = 15.0
+
+# The service rejects a keyframe reference whose sides fall outside
+# [256, 5760] pixels, so a chained generation needs frames at least that big.
+MIN_KEYFRAME_PIXELS = 256
+MAX_KEYFRAME_PIXELS = 5760
 DEFAULT_FLOW_SHIFT = 12.0
 DEFAULT_AUDIO_FLOW_SHIFT = 3.0
 
@@ -225,6 +230,14 @@ def generate_extended(base, *, prompt, total_seconds, width, height, fps,
 
         sleep = _time.sleep
     durations = plan_segments(total_seconds, segment_seconds)
+    if len(durations) > 1:
+        for side in (int(width), int(height)):
+            if not MIN_KEYFRAME_PIXELS <= side <= MAX_KEYFRAME_PIXELS:
+                raise ValueError(
+                    "chained generation feeds each segment's last frame as the next "
+                    "keyframe, and the service accepts keyframes only between %d and %d "
+                    "pixels per side; got %dx%d"
+                    % (MIN_KEYFRAME_PIXELS, MAX_KEYFRAME_PIXELS, width, height))
     parts = []
     states = []
     keyframe = None
@@ -252,7 +265,9 @@ def generate_extended(base, *, prompt, total_seconds, width, height, fps,
 
 __all__ = [
     "DEFAULT_SEGMENT_SECONDS",
+    "MAX_KEYFRAME_PIXELS",
     "MAX_SEGMENT_SECONDS",
+    "MIN_KEYFRAME_PIXELS",
     "MIN_SEGMENT_SECONDS",
     "concat_segments",
     "generate_extended",

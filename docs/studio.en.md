@@ -50,3 +50,5 @@ server error instead of failing silently.
 - The join re-encodes, so quality is the encoder's; audio follows the first segment's sample rate
   and channel layout.
 - The page runs jobs one at a time; submissions queue behind each other.
+
+The keyframe hand-off has a size bound too: the service accepts a reference image only between **256 and 5760 pixels per side**, so a chained request cannot be smaller than that.
