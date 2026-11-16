@@ -51,6 +51,6 @@
     "host": "pins, environment, launcher argv, client protocol",
     "cuda": "unverified in this checkout: serving needs the pinned vLLM-Omni checkout, the weights and 1-8 H100s",
     "rocm": "unsupported",
-    "ascend": "recorded 2026-11-13 on two Ascend 910B3 cards (TP2): t2va 256x448, 107 frames, 2 steps with audio decode, 10.44-11.61 s warm per request against 11.45-12.06 s for torch_npu in the same windows (the last pair: 10.44/10.95 s against 11.72/11.45 s). The run used jittor 0a23c2410 with the ACL and compat fixes merged as #18142-#18144 and #18149 (asynchronous copy), plus the open #18150 (PromptFlashAttention V3 dispatch); the 10.4 s reading needs #18150 merged"
+    "ascend": "recorded 2026-11-13 on two Ascend 910B3 cards (TP2): t2va 256x448, 107 frames, 2 steps with audio decode, 10.44-11.61 s warm per request against 11.45-12.06 s for torch_npu in the same windows (the last pair: 10.44/10.95 s against 11.72/11.45 s). The run used jittor 0a23c2410 with the ACL and compat fixes merged as #18142-#18144, #18149 (asynchronous copy) and #18150 (PromptFlashAttention V3 dispatch)"
   }
 }

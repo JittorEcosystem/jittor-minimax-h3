@@ -97,9 +97,8 @@ the same latent on one card (512x896, 107 frames):
 - The Jittor side decodes audio; the torch_npu baseline has to stub it because its aclop compile
   fails on CANN 9.0 (`SetPrecisionMode`, 500001), so a full baseline would be slower.
 - The first request in a process costs 50-57 s (kernel compilation) and is not a steady-state number.
-- This run used Jittor `0a23c2410` plus the merged #18142-#18144 and #18149 (async-copy primitives)
-  and the still-open #18150 (the PFA dispatch); reproducing 10.4 s from public commits needs #18150
-  merged.
+- This run used Jittor `0a23c2410` plus the merged #18142-#18144, #18149 (async-copy primitives)
+  and #18150 (the PFA dispatch, merged 2026-11-14), so all of it reproduces from public commits.
 
 ## 8xH100-96GB (early records)
 
