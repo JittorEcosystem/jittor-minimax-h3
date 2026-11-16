@@ -21,9 +21,13 @@ def _transport(transport):
     return requests
 
 
-def create(base, form, transport=None, timeout=180):
+def create(base, form, transport=None, timeout=180, files=None):
+    """Start one job. ``files`` carries reference uploads (multipart)."""
     http = _transport(transport)
-    response = http.post(base.rstrip("/") + "/v1/videos", data=form, timeout=timeout)
+    request = {"data": form, "timeout": timeout}
+    if files:
+        request["files"] = files
+    response = http.post(base.rstrip("/") + "/v1/videos", **request)
     payload = response.json()
     return payload["id"]
 
@@ -48,9 +52,10 @@ def download(base, job, transport=None, timeout=300):
     return response.content
 
 
-def run(base, form, transport=None, interval=15.0, timeout=180, sleep=time.sleep):
+def run(base, form, transport=None, interval=15.0, timeout=180, sleep=time.sleep,
+        files=None):
     """Create, wait and download; returns (state, bytes)."""
-    job = create(base, form, transport=transport)
+    job = create(base, form, transport=transport, files=files)
     state = wait(base, job, transport=transport, interval=interval, timeout=timeout, sleep=sleep)
     if state.get("status") != "completed":
         raise JobFailed(state.get("error") or state.get("status"))

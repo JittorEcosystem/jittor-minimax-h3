@@ -6,3 +6,4 @@
 - [Support](support.en.md)
 - [Validation](validation.en.md)
 - [Development](development.en.md)
+- [Studio and long videos](studio.en.md)

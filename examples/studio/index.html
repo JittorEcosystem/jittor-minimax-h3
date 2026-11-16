@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>MiniMax-H3 Studio</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 14px/1.5 system-ui, sans-serif; background: #14161a; color: #e6e8eb; }
+  main { display: grid; grid-template-columns: 320px 1fr; gap: 24px; padding: 24px; }
+  h1 { font-size: 18px; margin: 0 0 16px; }
+  .panel { background: #1c1f25; border: 1px solid #2a2f38; border-radius: 10px; padding: 16px; }
+  label { display: block; margin: 10px 0 4px; color: #9aa4b2; font-size: 12px; }
+  input, textarea { width: 100%; box-sizing: border-box; background: #12141a; color: inherit;
+    border: 1px solid #2a2f38; border-radius: 6px; padding: 8px; font: inherit; }
+  textarea { min-height: 84px; resize: vertical; }
+  .row { display: flex; gap: 8px; }
+  .row > div { flex: 1; }
+  button { margin-top: 16px; width: 100%; padding: 10px; border-radius: 8px; border: 0;
+    background: #4f7cff; color: white; font: inherit; cursor: pointer; }
+  button:disabled { background: #2a2f38; color: #6b7280; cursor: default; }
+  #status { margin-top: 10px; color: #9aa4b2; min-height: 20px; }
+  video { width: 100%; border-radius: 10px; background: #000; }
+  .hint { color: #6b7280; font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <section class="panel">
+    <h1>MiniMax-H3 Studio</h1>
+    <label for="prompt">提示词</label>
+    <textarea id="prompt">a red fox walking through snow at dusk</textarea>
+    <div class="row">
+      <div><label for="width">宽</label><input id="width" type="number" value="512"></div>
+      <div><label for="height">高</label><input id="height" type="number" value="512"></div>
+    </div>
+    <div class="row">
+      <div><label for="seconds">总时长（秒）</label><input id="seconds" type="number" step="0.5" value="5"></div>
+      <div><label for="segment">单段上限（秒）</label><input id="segment" type="number" step="0.5" value="5"></div>
+    </div>
+    <div class="row">
+      <div><label for="fps">fps</label><input id="fps" type="number" value="24"></div>
+      <div><label for="steps">步数</label><input id="steps" type="number" value="2"></div>
+    </div>
+    <label for="seed">种子</label><input id="seed" type="number" value="0">
+    <button id="go">生成</button>
+    <div id="status"></div>
+    <p class="hint">总时长超过单段上限时，会自动按“上一段最后一帧”续接（FL2VA），音轨一并拼接。</p>
+  </section>
+  <section class="panel">
+    <video id="player" controls playsinline></video>
+    <p class="hint" id="meta"></p>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let timer = null;
+
+async function poll(id) {
+  const state = await (await fetch("/api/jobs/" + id)).json();
+  if (state.status === "running") {
+    $("status").textContent = "生成中…";
+    timer = setTimeout(() => poll(id), 2000);
+    return;
+  }
+  $("go").disabled = false;
+  clearTimeout(timer);
+  if (state.status === "failed") {
+    $("status").textContent = "失败：" + (state.error || "unknown");
+    return;
+  }
+  $("status").textContent = "完成";
+  $("player").src = "/api/video/" + id + "?t=" + Date.now();
+  $("meta").textContent = "段数 " + state.segments + " · " + $("seconds").value + " 秒 · " +
+    $("width").value + "×" + $("height").value;
+}
+
+$("go").addEventListener("click", async () => {
+  $("go").disabled = true;
+  $("status").textContent = "提交中…";
+  const settings = {
+    prompt: $("prompt").value,
+    width: +$("width").value,
+    height: +$("height").value,
+    seconds: +$("seconds").value,
+    segment_seconds: +$("segment").value,
+    fps: +$("fps").value,
+    steps: +$("steps").value,
+    seed: +$("seed").value,
+  };
+  try {
+    const response = await fetch("/api/generate", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(settings),
+    });
+    if (!response.ok) throw new Error(await response.text());
+    poll((await response.json()).id);
+  } catch (error) {
+    $("go").disabled = false;
+    $("status").textContent = "提交失败：" + error.message;
+  }
+});
+</script>
+</body>
+</html>

@@ -6,3 +6,4 @@
 - [支持范围](support.md)
 - [验证状态](validation.md)
 - [开发](development.md)
+- [交互界面与长视频](studio.md)
