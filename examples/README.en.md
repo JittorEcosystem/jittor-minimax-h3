@@ -11,3 +11,5 @@ python examples/client.py http://127.0.0.1:18091 /models/MiniMax-H3
 
 Neither script needs a GPU itself; they drive a server that is already running,
 or report its error when none is.
+- `extend.py`: turn one generation into a longer video (5 s per segment, each conditioned on the previous last frame).
+- `studio/`: browser page; run `python examples/studio/server.py --base <service>` and open it.

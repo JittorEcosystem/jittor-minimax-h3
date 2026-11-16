@@ -44,6 +44,7 @@ returns noise silently; the cause and the fix are in [Development](docs/developm
 | run the tests and see acceptance | [Testing](docs/testing.en.md) |
 | compare latency and see the measurements | [Benchmarks](docs/benchmarks.en.md) |
 | upgrade the integration or maintain this repo | [Development](docs/development.en.md) |
+| generate from a browser or the CLI, extend 5 s to 10 s | [Studio and long videos](docs/studio.en.md) |
 
 ## Repository layout
 

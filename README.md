@@ -39,6 +39,7 @@ Jittor 必须带**跨线程 compute-stream 交接**（`backend_compute_stream_ac
 | 运行测试、查看当前验收 | [测试](docs/testing.md) |
 | 比较延迟、查看实测数字 | [测速](docs/benchmarks.md) |
 | 升级适配或维护本仓 | [开发](docs/development.md) |
+| 用浏览器或命令行生成、把 5 s 续成 10 s | [交互界面与长视频](docs/studio.md) |
 
 ## 仓库结构
 
