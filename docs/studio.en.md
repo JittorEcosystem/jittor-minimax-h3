@@ -24,6 +24,9 @@ One request is bounded by the model's clip length. `jittor_minimax_h3/extend.py`
 `plan_segments()` decides the split: whole segments first, and a tail shorter than 0.5 s folds
 into the previous segment instead of paying for another generation of two frames.
 
+The model accepts **4 to 15 seconds per clip**; `plan_segments()` plans within that range and spreads a too-short tail back into the other segments instead of producing an illegal clip.
+
+
 ## Usage
 
 Start the service as in `docs/quickstart.md`, then:

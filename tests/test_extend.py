@@ -8,25 +8,34 @@ from jittor_minimax_h3 import extend
 
 
 def test_plan_segments_whole_segments():
-    assert extend.plan_segments(10) == [5.0, 5.0]
-    assert extend.plan_segments(5) == [5.0]
+    assert extend.plan_segments(10) == pytest.approx([5.0, 5.0])
+    assert extend.plan_segments(5) == [pytest.approx(5.0)]
 
 
-def test_plan_segments_remainder():
-    assert extend.plan_segments(12.2) == pytest.approx([5.0, 5.0, pytest.approx(2.2)])
-    assert extend.plan_segments(4) == [4.0]
+def test_plan_segments_never_below_the_model_minimum():
+    # a 3.2 s tail is not a legal clip, so the two halves are evened out
+    assert extend.plan_segments(8.2) == pytest.approx([4.1, 4.1])
+    assert extend.plan_segments(10.2) == pytest.approx([5.1, 5.1])
+    assert extend.plan_segments(12.2) == pytest.approx([4.0666666, 4.0666666, 4.0666666])
 
 
-def test_plan_segments_short_tail_is_merged():
-    # 10.2 s would otherwise leave a 0.2 s segment, which is not worth a call
-    assert extend.plan_segments(10.2) == pytest.approx([5.0, 5.2])
+def test_plan_segments_respects_the_maximum():
+    for total in (15, 16, 29.9, 60):
+        for piece in extend.plan_segments(total, segment_seconds=15):
+            assert piece <= extend.MAX_SEGMENT_SECONDS
 
 
-def test_plan_segments_rejects_non_positive():
+def test_plan_segments_single_clip():
+    assert extend.plan_segments(4) == [pytest.approx(4.0)]
+
+
+def test_plan_segments_rejects_illegal_totals():
     with pytest.raises(ValueError):
         extend.plan_segments(0)
     with pytest.raises(ValueError):
         extend.plan_segments(5, segment_seconds=0)
+    with pytest.raises(ValueError):
+        extend.plan_segments(3.5)  # shorter than the model's minimum clip
 
 
 def test_segment_form():

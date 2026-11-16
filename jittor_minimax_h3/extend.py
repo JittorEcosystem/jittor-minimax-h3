@@ -16,31 +16,39 @@ import io
 import json
 
 DEFAULT_SEGMENT_SECONDS = 5.0
+
+# The model rejects a clip shorter than four seconds or longer than fifteen
+# ("output duration must be in [4, 15] seconds"), so a segment plan has to
+# respect both ends.
+MIN_SEGMENT_SECONDS = 4.0
+MAX_SEGMENT_SECONDS = 15.0
 DEFAULT_FLOW_SHIFT = 12.0
 DEFAULT_AUDIO_FLOW_SHIFT = 3.0
 
 
-def plan_segments(total_seconds, segment_seconds=DEFAULT_SEGMENT_SECONDS):
-    """Split ``total_seconds`` into whole segments plus a remainder.
+def plan_segments(total_seconds, segment_seconds=DEFAULT_SEGMENT_SECONDS,
+                  minimum=MIN_SEGMENT_SECONDS, maximum=MAX_SEGMENT_SECONDS):
+    """Split ``total_seconds`` into segments the model accepts.
 
-    Returns durations in seconds. A remainder under half a second is merged
-    into the previous segment: a two-frame tail is not worth a whole
-    generation call.
+    Preference is ``segment_seconds`` per call, but every piece has to land in
+    ``[minimum, maximum]``: a tail too short to generate on its own is spread
+    back into the other segments instead of becoming an illegal clip.
     """
     total = float(total_seconds)
     segment = float(segment_seconds)
     if total <= 0 or segment <= 0:
         raise ValueError("total_seconds and segment_seconds must be positive")
-    whole = int(total // segment)
-    rest = total - whole * segment
-    out = [segment] * whole
-    if rest >= 0.5:
-        out.append(rest)
-    elif rest > 0 and out:
-        out[-1] += rest
-    elif not out:
-        out.append(total)
-    return out
+    if minimum <= 0 or maximum < minimum:
+        raise ValueError("minimum must be positive and not above maximum")
+    if total < minimum:
+        raise ValueError(
+            "total_seconds must be at least %.1f s, the model's shortest clip" % minimum)
+    count = max(1, int(-(-total // min(segment, maximum))))
+    while count > 1 and total / count < minimum:
+        count -= 1
+    while total / count > maximum:
+        count += 1
+    return [total / count] * count
 
 
 def segment_form(*, prompt, width, height, fps, seconds, steps, seed,
@@ -244,6 +252,8 @@ def generate_extended(base, *, prompt, total_seconds, width, height, fps,
 
 __all__ = [
     "DEFAULT_SEGMENT_SECONDS",
+    "MAX_SEGMENT_SECONDS",
+    "MIN_SEGMENT_SECONDS",
     "concat_segments",
     "generate_extended",
     "last_frame_png",
