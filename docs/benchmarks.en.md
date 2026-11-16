@@ -52,8 +52,7 @@ enabled on its side.
 ### Resolution sweep (2026-11-14)
 
 Same request, 2 steps, 107 frames, TP2; each row is one back-to-back set in a single window
-(REPEAT=3), with audio stubbed on the native side. For 384 and 512 the Jittor side runs without
-VAE tiling (byte-identical output, 1-2 s cheaper). Host load varied between 20 and 230 that day,
+(REPEAT=3), with audio stubbed on the native side. Host load varied between 20 and 230 that day,
 so only same-window pairs are comparable.
 
 | Resolution | Jittor default | Jittor with replay off (same mode) | torch_npu eager |
@@ -70,6 +69,30 @@ so only same-window pairs are comparable.
 - 512x896 did not run at all before: the `full_qk` mask expanded to
   `bool[1,28,14720,14720]` (5.7 GiB) plus a 24 GiB workspace and failed with 207001. Slicing
   K/V by the model's published `valid_kv_length` never builds that mask.
+
+### Decoder tile size (2026-11-16)
+
+The video VAE splits the frame into 256 px tiles with 64 px of overlap, so 512x896 becomes 15
+tiles with about 2.1x the redundant area. `MM_VAE_TILE` changes that size. Standalone decode of
+the same latent on one card (512x896, 107 frames):
+
+| decoder tile | Jittor | torch_npu |
+| --- | --- | --- |
+| 256 (checkpoint default) | 18.0 s | 9.61 s |
+| 384 | 15.8 s | 7.81 s |
+| 512 | **11.07 s** | **5.90 s** |
+| 1024 (untiled) | 12.0 s | 6.95 s |
+
+- Both stacks improve by the same factor, so the 1.9x ratio stands; 512 is the better operating
+  point for both.
+- The tile size changes the output. Against the untiled decode as reference, a 256 tile differs
+  by mean 0.064 and a 512 tile by 0.016 (unit interval), so the larger tile is the more faithful
+  reading of the same checkpoint.
+- It only helps large frames: at 256x448 a 512 tile means no tiling at all and Jittor regresses
+  to 15.6-16.8 s (native 11.3 s). The default stays at the checkpoint's 256; use 512 at 512p and
+  above.
+- 512x896 with `MM_VAE_TILE=512` on both sides, one window: Jittor 23.81 / 20.40 s against
+  native 24.21 / 23.99 s.
 
 - The Jittor side decodes audio; the torch_npu baseline has to stub it because its aclop compile
   fails on CANN 9.0 (`SetPrecisionMode`, 500001), so a full baseline would be slower.

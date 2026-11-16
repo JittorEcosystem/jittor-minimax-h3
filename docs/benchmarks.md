@@ -49,7 +49,6 @@ jittor 的 `scaled_dot_product_attention` 在 910B 上此前统一走 `FlashAtte
 ### 分辨率扫描（2026-11-14）
 
 同一请求、2 步、107 帧、TP2；每档跑一组同窗口背靠背（REPEAT=3），原生侧音频打桩。
-384 和 512 的 jittor 侧关闭 VAE tiling（与开 tiling 的输出逐字节相同，省 1–2 s）。
 当天 host load 在 20–230 之间波动，只有同窗口的配对可比。
 
 | 分辨率 | jittor 默认 | jittor 关闭 replay（同模式） | torch_npu eager |
@@ -65,6 +64,27 @@ jittor 的 `scaled_dot_product_attention` 在 910B 上此前统一走 `FlashAtte
 - 512×896 此前跑不起来：`full_qk` mask 展开为 `bool[1,28,14720,14720]`（5.7 GiB）
   加 24 GiB workspace，报 207001。改为按模型已发布的 `valid_kv_length` 切片 K/V 后，
   mask 不再构造。
+
+### VAE 解码的 tile 尺寸（2026-11-16）
+
+视频 VAE 默认把画面切成 256 px 的 tile 并带 64 px 重叠；512×896 因此被切成 15 块，
+冗余面积约 2.1 倍。`MM_VAE_TILE` 可以改这个尺寸。单卡 standalone 解码同一 latent
+（512×896、107 帧）：
+
+| decoder tile | jittor | torch_npu |
+| --- | --- | --- |
+| 256（checkpoint 默认） | 18.0 s | 9.61 s |
+| 384 | 15.8 s | 7.81 s |
+| 512 | **11.07 s** | **5.90 s** |
+| 1024（不分块） | 12.0 s | 6.95 s |
+
+- 两套栈等比例受益，所以 1.9 倍的差距不变；512 是双方更好的工作点。
+- tile 尺寸会改变输出：以不分块解码为参考，256 tile 平均偏差 0.064、512 tile 0.016
+  （都在 [0,1] 区间），**512 反而更接近参考**。
+- 它只对大画面有效：256×448 用 512 等于不分块，jittor 退化到 15.6–16.8 s（native
+  11.3 s），所以默认保持 checkpoint 的 256，512p 及以上再用 512。
+- 512×896、两边都用 `MM_VAE_TILE=512` 的同窗口配对：jittor 23.81 / 20.40 s 对
+  native 24.21 / 23.99 s。
 
 - jittor 侧包含音频解码；torch_npu 侧因 CANN 9.0 的 `SetPrecisionMode`（500001）问题只能给
   音频解码打桩，算上它只会更慢。
