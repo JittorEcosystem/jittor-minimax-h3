@@ -70,6 +70,21 @@ so only same-window pairs are comparable.
   `bool[1,28,14720,14720]` (5.7 GiB) plus a 24 GiB workspace and failed with 207001. Slicing
   K/V by the model's published `valid_kv_length` never builds that mask.
 
+### Re-measurement on 2026-11-17 (the lead above did not reproduce)
+
+Default settings on that day's packaged state (both stacks pick the tile from
+the frame size, 2 steps, no other flags):
+
+| Resolution | Jittor | torch_npu |
+| --- | --- | --- |
+| 256x448 | 14.38 / 14.92 s | 11.52 / 11.69 s |
+| 512x896 | 26.89 / 28.34 s | 23.92 / 24.78 s |
+
+Jittor's DiT step costs 50-80% more than the 11-16 evening record while the
+kernel microbenchmarks and runtime flags are unchanged; the cause is still
+being isolated. Windows 1-3 above are kept as measurements of their own
+windows and do not describe the current default behaviour.
+
 ### Decoder tile size (2026-11-16)
 
 The video VAE splits the frame into 256 px tiles with 64 px of overlap, so 512x896 becomes 15
